@@ -79,7 +79,7 @@
   });
 
   // ---- la lección de la muestra gratis: el PDF y la web enlazan a reproductor/#leccion
-  const LECCION = "../muestra/leccion-la-menor-v1.gp";
+  const LECCION = "../muestra/leccion-la-menor-v2.gp";
   async function abrirLeccion() {
     $("nombre-archivo").textContent = "Un riff y un solo en La menor, la lección de la muestra.";
     decir("Abriendo…");

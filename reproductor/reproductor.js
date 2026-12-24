@@ -35,7 +35,7 @@
       enablePlayer: true,
       soundFont: "alphatab/soundfont/sonivox.sf3",
       scrollElement: "html,body",
-      scrollOffsetY: -90,
+      scrollOffsetY: -200,   // la cabecera fija y los controles, que quedan arriba de la partitura
     },
     display: { scale: 1 },
   });
@@ -78,12 +78,28 @@
     }
   });
 
+  // ---- la lección de la muestra gratis: el PDF y la web enlazan a reproductor/#leccion
+  const LECCION = "../muestra/leccion-la-menor-v1.gp";
+  async function abrirLeccion() {
+    $("nombre-archivo").textContent = "Un riff y un solo en La menor, la lección de la muestra.";
+    decir("Abriendo…");
+    try {
+      const r = await fetch(LECCION);
+      if (!r.ok) throw new Error(r.status);
+      if (!api.load(new Uint8Array(await r.arrayBuffer()))) decir("No se pudo abrir la lección.", true);
+    } catch (e) {
+      decir("No se pudo descargar la lección. Probá recargar la página.", true);
+    }
+  }
+  $("abrir-leccion").addEventListener("click", (ev) => { ev.preventDefault(); abrirLeccion(); });
+  if (location.hash === "#leccion") abrirLeccion();
+
   api.scoreLoaded.on((score) => {
     panel.hidden = false;
     visibles = score.tracks.map((t) => t.index);
     armarPistas(score);
     armarSecciones(score);
-    api.playbackRange = null;
+    empezar();
     decir(sonidosListos ? "" : "Cargando los sonidos…");
     aplicarNotacion();
   });
@@ -143,34 +159,76 @@
                fin: siguiente ? siguiente.start : ultimo.start + ultimo.calculateDuration() };
     });
     $("grupo-secciones").hidden = tramos.length === 0;
-    const todo = document.createElement("option");
-    todo.value = "-1"; todo.textContent = "Todo el archivo";
-    sel.appendChild(todo);
+    if (tramos.length && tramos[0].inicio > 0) tramos.unshift({ nombre: "Comienzo", inicio: 0, fin: tramos[0].inicio });
     tramos.forEach((t, k) => {
       const o = document.createElement("option");
       o.value = String(k); o.textContent = t.nombre;
       sel.appendChild(o);
     });
-    sel.value = "-1";
   }
-  $("secciones").addEventListener("change", (ev) => {
-    const k = +ev.target.value;
-    if (k < 0) { api.playbackRange = null; api.tickPosition = 0; return; }
-    const t = tramos[k];
-    api.playbackRange = { startTick: t.inicio, endTick: t.fin };
-    api.tickPosition = t.inicio;
+
+  // «Repetir» decide qué se repite: nada (el archivo suena de corrido), el ejercicio o la sección elegida, o todo el
+  // archivo. Vale para cualquier archivo. Al abrir uno de ejercicios (la lección y los ejemplos del libro, con marcadores
+  // «Ej. N») arranca en «El ejercicio»; al abrir cualquier otro, en «No».
+  const repetir = $("repetir");
+  const tramoEn = (tick) => tramos.findIndex((t) => tick >= t.inicio && tick < t.fin);
+  function ubicar(tick) {   // pone el rango que corresponde a «Repetir» y sigue desde ese punto
+    const k = tramoEn(tick);
+    if (k >= 0) $("secciones").value = String(k);
+    const t = repetir.value === "tramo" ? tramos[k] : null;
+    api.isLooping = repetir.value !== "no";
+    api.playbackRange = t ? { startTick: t.inicio, endTick: t.fin } : null;
+    api.tickPosition = tick;
+  }
+  function empezar() {
+    const deEjercicios = tramos.some((t) => /^Ej\. \d/.test(t.nombre));
+    const opcion = repetir.querySelector('[value="tramo"]');
+    opcion.textContent = deEjercicios ? "El ejercicio" : "La sección";
+    opcion.hidden = opcion.disabled = tramos.length === 0;
+    repetir.value = deEjercicios ? "tramo" : "no";
+    seguir(true);
+    ubicar(0);
+  }
+  repetir.addEventListener("change", () => ubicar(api.tickPosition));
+  $("secciones").addEventListener("change", (ev) => { seguir(true); ubicar(tramos[+ev.target.value].inicio); });
+  // El rango se pierde cuando el sintetizador termina de cargar el archivo: se vuelve a poner en ese momento.
+  api.midiLoaded.on(() => { if (!api.playbackRange) ubicar(api.tickPosition); });
+  // «Ir a» muestra la sección que suena cuando el archivo va de corrido.
+  api.playerPositionChanged.on((e) => {
+    if (repetir.value === "tramo" || api.playbackRange) return;
+    const k = tramoEn(e.currentTick);
+    if (k >= 0 && $("secciones").value !== String(k)) $("secciones").value = String(k);
+  });
+  // alphaTab borra el rango con un clic y lo cambia al arrastrar. Después de un clic se sigue desde ese compás, con lo
+  // que diga «Repetir»; un pasaje arrastrado queda como lo marcó el usuario.
+  // La página sigue a la música, salvo que alguien la desplace: con un ejercicio que se repite, volvería a él cada vez
+  // que se baja a buscar otro. Vuelve a seguirla al elegir un ejercicio o al reproducir.
+  // (cambiar scrollMode no alcanza: alphaTab 1.9 lo lee solo al redibujar)
+  const quieta = { forceScrollTo() {}, onBeatCursorUpdating() {}, [Symbol.dispose || "dispose"]() {} };
+  function seguir(si) { api.customScrollHandler = si ? undefined : quieta; }
+  for (const t of ["wheel", "touchmove"]) window.addEventListener(t, () => seguir(false), { passive: true });
+  let apretado = null;
+  api.beatMouseDown.on((golpe) => { apretado = golpe; });
+  api.beatMouseUp.on(() => {
+    const golpe = apretado;
+    apretado = null;
+    if (!golpe) return;
+    setTimeout(() => {
+      if (api.playbackRange) return;
+      seguir(true);
+      ubicar(golpe.absolutePlaybackStart);
+    }, 0);
   });
 
   // ---- reproducción
   const play = $("play");
-  play.addEventListener("click", () => api.playPause());
+  play.addEventListener("click", () => { seguir(true); api.playPause(); });
   $("stop").addEventListener("click", () => api.stop());
   api.playerStateChanged.on((e) => {
     const tocando = e.state === alphaTab.synth.PlayerState.Playing;
     play.textContent = tocando ? "❚❚ Pausa" : "▶ Reproducir";
   });
   $("velocidad").addEventListener("change", (ev) => { api.playbackSpeed = parseFloat(ev.target.value); });
-  $("loop").addEventListener("change", (ev) => { api.isLooping = ev.target.checked; });
   $("metronomo").addEventListener("change", (ev) => { api.metronomeVolume = ev.target.checked ? 1 : 0; });
   $("cuenta").addEventListener("change", (ev) => { api.countInVolume = ev.target.checked ? 1 : 0; });
 

@@ -44,6 +44,7 @@
 
     <div class="abrir">
       <label class="boton primario" for="archivo">Elegir archivo</label>
+      <a class="boton" id="abrir-leccion" href="#leccion">Abrir la lección de la muestra</a>
       <input type="file" id="archivo" accept=".gp,.gp5,.gp4,.gp3,.gpx" class="visually-hidden">
       <span class="nombre-archivo" id="nombre-archivo">Ningún archivo todavía. El archivo se lee en tu dispositivo: no se sube a ningún servidor.</span>
     </div>
@@ -60,7 +61,13 @@
             <option value="1" selected>100 %</option>
           </select>
         </label>
-        <label><input type="checkbox" id="loop"> Repetir</label>
+        <label>Repetir
+          <select id="repetir">
+            <option value="no" selected>No</option>
+            <option value="tramo">La sección</option>
+            <option value="todo">Todo el archivo</option>
+          </select>
+        </label>
         <label><input type="checkbox" id="metronomo"> Metrónomo</label>
         <label><input type="checkbox" id="cuenta"> Cuenta de entrada</label>
         <label id="grupo-secciones" hidden>Ir a
@@ -89,10 +96,11 @@
     <details>
       <summary>Cómo usarlo</summary>
       <ul>
-        <li><b>Un ejemplo del libro.</b> Abrí el archivo de ejemplos y en «Ir a» elegí el número que figura en el pie de la figura («Ej. 14»). Con «Repetir» marcado, ese ejemplo suena en loop.</li>
+        <li><b>Un ejemplo del libro.</b> Abrí el archivo de ejemplos y en «Ir a» elegí el número que figura en el pie de la figura («Ej. 14»). El ejemplo se repite hasta que elijas otro, en «Ir a» o con un clic en la partitura.</li>
+        <li><b>De corrido o en loop.</b> «Repetir» sirve con cualquier archivo. En «No», suena de corrido hasta el final; las canciones se abren así. También podés repetir solo la sección donde estás o todo el archivo.</li>
         <li><b>Tocar encima.</b> En la lista de pistas, «Silenciar» apaga una guitarra y deja el bajo y la batería; «Solo» deja solo esa pista. El tildado al lado del nombre muestra u oculta la pista en la partitura.</li>
         <li><b>Tempo.</b> 50 % o 75 % para estudiar; la altura no cambia.</li>
-        <li><b>Un pasaje.</b> Hacé clic en un compás y arrastrá hasta otro: se marca un rango y, con «Repetir», se repite.</li>
+        <li><b>Un pasaje.</b> Hacé clic en un compás y arrastrá hasta otro: se marca un pasaje, que se repite si «Repetir» no está en «No». Un clic en cualquier compás lo desmarca.</li>
         <li><b>Si no suena.</b> Algunos navegadores piden una interacción antes de reproducir: tocá «Reproducir» de nuevo. En el celular, subí el volumen del multimedia.</li>
       </ul>
     </details>

@@ -30,7 +30,7 @@
 .reproductor .abrir { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; margin: 1rem 0 .5rem; }
 .reproductor .abrir .nombre-archivo { color: var(--tinta-2); }
 .reproductor .controles { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 12px 14px;
-  border: 1px solid var(--filete); border-radius: 6px; background: var(--papel-2); margin: 1rem 0; position: sticky; top: 0; z-index: 5; }
+  border: 1px solid var(--filete); border-radius: 6px; background: var(--papel-2); margin: 1rem 0; position: sticky; top: 60px; z-index: 5; }
 .reproductor .controles label, .reproductor .controles .grupo { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .reproductor select, .reproductor button.chico { font: inherit; font-size: .95rem; padding: 5px 8px; border: 1px solid var(--filete);
   border-radius: 4px; background: var(--papel); color: var(--tinta); }
@@ -56,5 +56,6 @@
 .reproductor details li { margin-bottom: .35em; }
 @media (max-width: 600px) {
   .reproductor .controles { position: static; }
-  .reproductor .boton.reproducir { min-width: 0; }
+  /* fijo abajo: al sonar, la partitura avanza y los controles quedan lejos */
+  .reproductor .boton.reproducir { min-width: 0; position: fixed; right: 16px; bottom: 16px; z-index: 20; }
 }

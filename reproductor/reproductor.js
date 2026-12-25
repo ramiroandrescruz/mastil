@@ -179,6 +179,7 @@
     api.isLooping = repetir.value !== "no";
     api.playbackRange = t ? { startTick: t.inicio, endTick: t.fin } : null;
     api.tickPosition = tick;
+    mostrarBpm(tick);
   }
   function empezar() {
     const deEjercicios = tramos.some((t) => /^Ej\. \d/.test(t.nombre));
@@ -229,6 +230,24 @@
     play.textContent = tocando ? "❚❚ Pausa" : "▶ Reproducir";
   });
   $("velocidad").addEventListener("change", (ev) => { api.playbackSpeed = parseFloat(ev.target.value); });
+  // El menú muestra también los BPM, según el tempo escrito en el punto donde está la música («115 % · 75 BPM»).
+  let bpmEscrito = 0;
+  function mostrarBpm(tick) {
+    if (!api.score) return;
+    let bpm = api.score.tempo;
+    for (const m of api.score.masterBars) {
+      if (m.start > tick) break;
+      for (const a of m.tempoAutomations) {
+        if (m.start + a.ratioPosition * m.calculateDuration() <= tick) bpm = a.value;
+      }
+    }
+    if (bpm === bpmEscrito) return;
+    bpmEscrito = bpm;
+    for (const o of $("velocidad").options) {
+      o.textContent = `${Math.round(o.value * 100)} % · ${Math.round(bpm * o.value)} BPM`;
+    }
+  }
+  api.playerPositionChanged.on((e) => mostrarBpm(e.currentTick));
   $("metronomo").addEventListener("change", (ev) => { api.metronomeVolume = ev.target.checked ? 1 : 0; });
   $("cuenta").addEventListener("change", (ev) => { api.countInVolume = ev.target.checked ? 1 : 0; });
 
